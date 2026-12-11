@@ -149,3 +149,28 @@ Choices the spec left open, with the simplest reasonable option picked.
     (see LEARNING.md). It doesn't change the out-of-sample results.
 44. **Same simplifications as Milestone 5:** par bonds, DV01s held fixed for each trade (taken from
     entry-day yields), no carry, roll-down or financing.
+
+## Milestone 7
+
+45. **No math in the app.** `app/streamlit_app.py` only formats results and draws Plotly charts.
+    Every number comes from `ycpca` functions. The one new helper, `money()`, is formatting.
+46. **Hedge Builder and Rich/Cheap ignore the correlation toggle** (they say so on screen). Their
+    formulas need loadings in bp. Correlation loadings would need rescaling by each maturity's std,
+    which adds complexity for little benefit.
+47. **Hedge Builder conventions:** the notional is the shorter maturity's leg (steepener long it,
+    flattener short it) or the belly (always short, as in Milestone 5). DV01s use the par yields on
+    the window's last day. "Naive" = DV01-neutral pair or 50/50 fly. "Neutral" = PC1-neutral pair or
+    PC1/PC2-neutral fly.
+48. **Today's attribution** uses a PCA fitted from the window start to the latest day, even if you
+    pick an earlier end date. Otherwise today's scores would come from a fit that ended before today.
+49. **Day Explorer event flag** includes scheduled and unscheduled FOMC actions, so emergency
+    actions on trading days show up (e.g. 2008-01-22, 2020-03-03). Weekend actions such as Sunday
+    2020-03-15 match no trading day and aren't flagged; the market reaction is on the next day. The Event Impact statistics still use scheduled events only (as in
+    Milestone 4).
+50. **Rich/Cheap backtest in the app** reruns `walk_forward` + `backtest` for the chosen window and
+    number of factors (cached). The disclaimer is always shown. Windows starting before about 2007-05
+    lack the year of history the walk-forward fit needs, and the tab says so instead of failing.
+51. **Theme:** Streamlit's own theme (light or dark, following the browser) restyles the Plotly charts.
+    Series colors use the project palette in the same order as the PNG charts.
+52. **Smoke tests with `streamlit.testing.v1.AppTest`** (headless). They're skipped if
+    `data/processed/` is missing.

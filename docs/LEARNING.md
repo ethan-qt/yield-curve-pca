@@ -577,3 +577,55 @@ out-of-sample               identical to A (no signal was skipped there)
 - Honest caveat on B: I added the leverage limit *after* seeing the 2022 losses, which sit in the
   in-sample period. So B's in-sample numbers are partly fitted to the data. The out-of-sample
   numbers aren't affected, because B never skipped a signal there.
+
+## Milestone 7: The dashboard (`app/streamlit_app.py`)
+
+Run it with `make app` and open the address Streamlit prints (usually http://localhost:8501).
+
+### How it's wired
+
+The dashboard does **no math of its own**. Each tab calls the same functions the scripts call:
+
+```
+Tab              functions used
+Today's Curve    compute_attribution, explain_day
+Factors          fit_pca
+Day Explorer     compute_attribution, explain_day, load_events
+Regimes          rolling_pca
+Event Impact     scores, load_events, event_impact
+Hedge Builder    dv01_vector, neutral_pair, neutral_butterfly, factor_exposures, trade_pnl
+Rich / Cheap     residuals_from_fit, rolling_zscore, walk_forward, backtest, split_performance
+```
+
+It reads `data/processed/` (written by `make data`), so it starts in seconds and works offline.
+"Refresh data from FRED" calls `build_dataset(refresh=True)`. If the download fails, it shows the
+error and keeps using the cached data.
+
+**Caching:** Streamlit reruns the whole script every time you touch a widget. To keep that fast,
+the slow steps are wrapped in `@st.cache_data`. Streamlit remembers the result for each combination
+of inputs (window, matrix, number of factors), so going back to settings you've used before is
+instant.
+
+### Sidebar settings and what they change
+
+- **PCA window:** used everywhere except Regimes (always the full history, rolling) and "today's"
+  attribution (always fitted up to the latest day).
+- **Covariance / correlation:** changes the Factors, Day Explorer, Regimes and Event Impact tabs.
+  The Hedge Builder and Rich/Cheap tabs always use covariance, because hedge ratios and residuals
+  need loadings in bp.
+- **Number of factors (2-5):** how many factors are shown, used in R^2, and projected out for
+  rich/cheap.
+
+Things to try:
+- Set the window to 2009-2015 and look at the Hedge Builder steepener: the gap between DV01-neutral
+  and PC1-neutral gets big (Milestone 5).
+- Switch to correlation and watch the 3M's weight in PC3 shrink.
+
+### Testing the app
+
+`tests/test_app.py` uses Streamlit's `AppTest`, which runs the script without a browser. It checks
+that every tab runs without an error with:
+- the default settings,
+- correlation + 5 factors + the butterfly,
+- the full 2006-now window (where the backtest correctly says it lacks history),
+- a CPI day (2022-09-13) in the Day Explorer.
