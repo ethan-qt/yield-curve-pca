@@ -8,3 +8,6 @@ __pycache__/
 data/raw/
 .DS_Store
 .claude/
+
+# project brief (kept local, not published)
+SPEC.md

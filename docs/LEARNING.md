@@ -640,7 +640,7 @@ that every tab runs without an error with:
 - `README.md` has the summary, key findings, charts, the method in plain-text math, how to run, and
   limitations.
 
-Checklist from SPEC Section 11 ("common mistakes"), and where each is handled:
+Checklist of common PCA and backtest mistakes, and where each is handled:
 ```
 PCA on changes, not levels           fit_pca is only called on changes (levels only in Comparison 2)
 demean before covariance             fit_pca subtracts column means; test_pca checks it

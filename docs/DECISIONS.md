@@ -27,7 +27,7 @@ Choices the spec left open, with the simplest reasonable option picked.
    30Y "changes" -16 bp while the 20Y moves -3 bp, which looks like two different series joined
    together, not a market move. Starting on 2006-02-09 keeps only real 30Y quotes, and the first
    daily change (2006-02-10) is measured between two real quotes. The "full sample" in later
-   comparisons therefore means 2006-02-09 to now, not 2005 to now as SPEC.md says.
+   comparisons therefore means 2006-02-09 to now, not 2005 to now as originally planned.
 
 ## Milestone 2
 
