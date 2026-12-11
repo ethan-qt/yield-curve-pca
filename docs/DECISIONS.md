@@ -44,3 +44,21 @@ Choices the spec left open, with the simplest reasonable option picked.
 13. **Shape similarity measure:** |cosine similarity| between loading vectors (1 = same shape,
     ignoring sign; 0 = unrelated). Used in the comparison tables.
 14. **Tiny negative eigenvalues** from floating-point round-off are clipped to 0.
+
+## Milestone 3
+
+15. **"PLUS the PC score":** read as "report both side by side". Each day has the simple bp measure
+    (level_bp, slope_bp, curvature_bp) AND the PCA score (pc1_score, ...). They are not added together.
+16. **Which PCA fit scores each day:** the main-window fit (2021-01-01 to latest), applied to every
+    day in the data. Days before 2021 are therefore scored with 2021-now shapes. Their median 3-factor
+    R^2 is still 0.91-0.95.
+17. **Label when the level is quiet but the slope isn't** (|level| < 2 bp, |slope| >= 2 bp): the
+    spec's rule would call it bull/bear based on the sign of a sub-2 bp average move. I label these
+    plain "steepener" / "flattener" (a twist) instead. That's about 25% of days since 2021, so it matters.
+    To return to the spec's rule, delete one `if` in `attribution.label_move`.
+18. **r2_3factor definition:** `1 - sum(residual^2) / sum((change - fit mean)^2)`, which is always between
+    0 and 1. It is NaN when the day's move equals the fit mean exactly (no move to explain).
+19. **explain_day on a non-trading date** (weekend, holiday) uses the most recent earlier trading day
+    and adds a `note`. Dates before the data starts raise an error.
+20. **recent_attribution.png** uses three panels (level, slope, curvature) on a shared date axis instead
+    of stacked bars. The three measures are different spreads, so stacking them doesn't sum to anything.

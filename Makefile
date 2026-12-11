@@ -1,7 +1,7 @@
 # Shortcuts. Run `make install` once, then `make data`, `make test`, `make app`.
 PY := .venv/bin/python
 
-.PHONY: install data refresh pca test lint app all
+.PHONY: install data refresh pca attribution explain test lint app all
 
 install:
 	python3.11 -m venv .venv
@@ -16,6 +16,12 @@ refresh:         ## force a fresh download, ignoring the cache
 
 pca:             ## fit PCA, write charts and comparison tables
 	$(PY) scripts/build_pca.py
+
+attribution:     ## daily factor attribution for every day
+	$(PY) scripts/build_attribution.py
+
+explain:         ## explain one day: make explain DATE=2023-03-13
+	$(PY) scripts/explain_day.py $(DATE)
 
 test:
 	$(PY) -m pytest -q

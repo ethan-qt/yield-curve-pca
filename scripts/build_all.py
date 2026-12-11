@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-STEPS = ["build_data.py", "build_pca.py"]
+STEPS = ["build_data.py", "build_pca.py", "build_attribution.py"]
 
 
 def main() -> int:

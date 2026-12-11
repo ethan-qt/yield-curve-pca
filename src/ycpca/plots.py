@@ -272,3 +272,45 @@ def plot_loadings_by_window(
     )
     fig.tight_layout()
     return _save(fig, filename, out_dir)
+
+
+# ---------------------------------------------------------------------------
+# Milestone 3: attribution chart
+# ---------------------------------------------------------------------------
+
+
+def plot_recent_attribution(
+    attr: pd.DataFrame, n_days: int = 60, filename="recent_attribution.png", out_dir=None
+) -> Path:
+    """Last n days of level / slope / curvature (bp), one panel each, sharing the date axis.
+
+    Three panels instead of stacked bars: the three measures are different spreads,
+    so adding them on top of each other would not mean anything.
+    """
+    recent = attr.iloc[-n_days:]
+    panels = [
+        ("level_bp", "Level: average change across maturities (bp)"),
+        ("slope_bp", "Slope: change in 2s10s, 10Y minus 2Y (bp)"),
+        ("curvature_bp", "Curvature: change in 2 x 5Y - 2Y - 10Y (bp)"),
+    ]
+    fig, axes = plt.subplots(3, 1, figsize=(11, 7.5), sharex=True)
+    x = range(len(recent))
+    for i, (ax, (col, title)) in enumerate(zip(axes, panels, strict=True)):
+        ax.axhline(0, color="#999999", linewidth=0.8)
+        ax.bar(x, recent[col].to_numpy(), color=SERIES_COLORS[i], width=0.75)
+        _style(ax, title, "bp")
+        ax.title.set_fontsize(10)
+    # Tick every ~5 trading days with the date.
+    ticks = list(range(0, len(recent), 5))
+    axes[-1].set_xticks(ticks)
+    axes[-1].set_xticklabels([recent.index[t].strftime("%b %d") for t in ticks], fontsize=8)
+    fig.suptitle(
+        f"Daily curve moves, last {n_days} trading days "
+        f"({recent.index[0].date()} to {recent.index[-1].date()})",
+        x=0.01,
+        ha="left",
+        fontsize=12,
+        color=TEXT,
+    )
+    fig.tight_layout()
+    return _save(fig, filename, out_dir)

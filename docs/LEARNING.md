@@ -199,3 +199,66 @@ In the zero-rate era (ZIRP), the Fed pinned 3M-1Y near 0, so they barely moved: 
 are about 0.01-0.05. "Level" became a 3Y-30Y move. "Slope" turned into "2Y-3Y vs 20Y-30Y", and
 curvature peaked at 7Y instead of 2Y-3Y. Same idea, very different shapes. That's why a hedge
 built from one era's loadings may not work in another (Milestone 4 tracks this over time).
+
+## Milestone 3: Daily attribution ("what did the curve do today?")
+
+### The concept
+
+Desks sum up a day's curve move in two words:
+
+| | yields fell (prices up) | yields rose (prices down) |
+|---|---|---|
+| **long-minus-short spread widened** | bull steepener | bear steepener |
+| **long-minus-short spread narrowed** | bull flattener | bear flattener |
+
+"Bull" and "bear" refer to bond PRICES, which move opposite to yields. A typical
+**bull steepener** is a day when the market starts expecting Fed cuts: the 2Y falls a lot and the
+10Y falls less. A **bear flattener** is the "Fed is hiking" move: the 2Y rises more than the 10Y.
+
+### The numbers we compute for each day (`src/ycpca/attribution.py`)
+
+```
+level_bp     = average of the 10 daily changes
+slope_bp     = change(10Y) - change(2Y)                 = change in the 2s10s spread
+curvature_bp = 2 * change(5Y) - change(2Y) - change(10Y) = change in the 2s5s10s butterfly
+pc1_score, pc2_score, pc3_score = PCA scores (Milestone 2), using the 2021-now fit
+r2_3factor   = 1 - sum(residual^2) / sum((change - average change)^2)
+```
+
+`r2_3factor` is the share of the day's move that the three PCA shapes reproduce. On a big day it's
+usually 0.95-1.00. On a quiet day it can be low. FRED yields have 2 decimals, so every daily change
+is a whole number of bp (0, +1, -1, ...). When the whole curve moves 1 bp, that rounding is a big
+part of the "move" and it doesn't look like any smooth shape.
+
+Labels use `level_bp` and `slope_bp` (2 bp "quiet" threshold from config.yaml):
+
+```
+|level| < 2 and |slope| < 2   -> quiet
+|slope| < 2                   -> parallel up / parallel down
+|level| < 2                   -> steepener / flattener   (curve twisted, average barely moved)
+otherwise                     -> bull/bear + steepener/flattener
+```
+
+### Simple measures vs PCA scores
+
+On 2021-now data:
+```
+corr(level_bp,     PC1 score) = 0.996   same thing, different units
+corr(slope_bp,     PC2 score) = 0.911   close: 2s10s is a decent proxy for PCA slope
+corr(curvature_bp, PC3 score) = 0.204   NOT the same thing
+```
+The 2s5s10s butterfly and PC3 measure different things. As Milestone 2 showed, our PC3 is mostly
+"bills (3M-6M) vs 2Y-5Y", while 2s5s10s ignores the bills entirely. Keep that in mind when we build
+a "PC3" butterfly trade in Milestone 5.
+
+### Reading some famous days
+
+```
+2009-03-18  bull flattener  level -28 bp, 2s10s -28 bp   QE1: the Fed said it would buy long Treasuries
+2020-03-09  bull flattener  level -15 bp, 2s10s  -9 bp   COVID panic
+2022-06-13  bear flattener  level +29 bp, 2s10s  -6 bp   (the Monday before a 75 bp Fed hike)
+2023-03-13  bull steepener  level -28 bp, 2s10s +42 bp   Monday after Silicon Valley Bank failed
+```
+Each of these has a 3-factor R^2 of 96-100%: big days are almost pure level/slope/curvature moves.
+
+Try any date: `make explain DATE=2023-03-13`.
