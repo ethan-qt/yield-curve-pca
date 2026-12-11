@@ -1,7 +1,7 @@
 # Shortcuts. Run `make install` once, then `make data`, `make test`, `make app`.
 PY := .venv/bin/python
 
-.PHONY: install data refresh pca attribution explain events rolling hedges test lint app all
+.PHONY: install data refresh pca attribution explain events rolling hedges rv test lint app all
 
 install:
 	python3.11 -m venv .venv
@@ -31,6 +31,9 @@ rolling:         ## rolling PCA + event analysis
 
 hedges:          ## build hedge trades, exposures and risk backtest
 	$(PY) scripts/build_hedges.py
+
+rv:              ## rich/cheap residuals and mean-reversion backtest
+	$(PY) scripts/build_rv.py
 
 test:
 	$(PY) -m pytest -q

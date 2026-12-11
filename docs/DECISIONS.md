@@ -121,3 +121,31 @@ Choices the spec left open, with the simplest reasonable option picked.
       practical trade.
 36. **Belly direction:** the fly is SHORT the 5Y belly ($10mm), as the spec suggests, so it gains when
     the belly cheapens relative to the wings (positive PC3 exposure under our sign convention).
+
+## Milestone 6
+
+37. **Two PCA fits for two jobs.** "Rich/cheap today" follows the spec exactly: one fit on the main
+    window, its average curve, a 60-day z. The **backtest** uses walk-forward fits instead (252-day
+    window ending the day before, refit every 21 days, the same settings as the rolling PCA), because a
+    single whole-window fit would leak future information into past trades. The descriptive chart
+    looks back from today, so look-ahead doesn't matter there.
+38. **Within a 21-day block, the z-scores use residuals all computed with that block's fit**,
+    including the 59 days of lookback history. This avoids jumps in z caused only by a refit.
+39. **Timing:** signal at the close of day t-1, entry at that close, P&L from day t's change. Exits
+    are checked at each close. A maturity can't be re-entered on the same day it exits. Positions
+    still open on the last day are closed there ("end of data", 6 trades).
+40. **Costs** are charged on the entry day and the exit day, in the daily P&L series. So the Sharpe and
+    drawdown "with costs" include them on the right dates.
+41. **In/out-of-sample split** = first 70% / last 30% of trading days (split 2025-02-27). Trades are
+    assigned by entry date. The rule's parameters (entry 2, exit 0.5, 20 days, 0.25 bp) come from
+    config.yaml and were **not tuned**, so "in-sample" here means "the earlier period", not "the
+    period the parameters were fitted on".
+42. **Sharpe** = mean daily P&L / std of daily P&L x sqrt(252), with no risk-free rate subtracted
+    (P&L on a DV01-hedged position is already an excess return, roughly). Days with no position count
+    as 0.
+43. **Leverage-limit variant (B)**, added after looking at the results: skip a signal if the wings'
+    total |DV01| is more than 3x the belly's (config `max_wing_dv01_ratio`). Both versions are
+    reported, and A (the spec rule) is the headline. This was data-snooped on the in-sample period
+    (see LEARNING.md). It doesn't change the out-of-sample results.
+44. **Same simplifications as Milestone 5:** par bonds, DV01s held fixed for each trade (taken from
+    entry-day yields), no carry, roll-down or financing.

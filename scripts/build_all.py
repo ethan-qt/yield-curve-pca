@@ -18,6 +18,7 @@ STEPS = [
     "build_attribution.py",
     "build_rolling_events.py",
     "build_hedges.py",
+    "build_rv.py",
 ]
 
 

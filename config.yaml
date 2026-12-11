@@ -22,4 +22,5 @@ relative_value:
   zscore_lookback_days: 60
   entry_z: 2.0
   exit_z: 0.5
-  cost_bp_per_trade: 0.25      # round-trip cost assumption per leg, in bp of yield
+  cost_bp_per_trade: 0.25      # cost per leg in bp of yield, charged at entry AND at exit
+  max_wing_dv01_ratio: 3.0     # leverage limit: skip flies whose wings carry > 3x the belly's DV01

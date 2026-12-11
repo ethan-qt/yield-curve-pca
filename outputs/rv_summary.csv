@@ -1,0 +1,13 @@
+,,,trades,hit rate,avg P&L per trade ($),total P&L ($),Sharpe (annualized),max drawdown ($)
+A. spec rule as written,in-sample,without costs,237.0000,0.7089,3722.2249,879678.0840,0.2871,-1365587.9178
+A. spec rule as written,in-sample,with costs,237.0000,0.5612,-3249.0503,-766056.3311,-0.2495,-1668102.8359
+A. spec rule as written,out-of-sample,without costs,92.0000,0.7717,6230.6189,575706.1521,2.3168,-89536.4828
+A. spec rule as written,out-of-sample,with costs,92.0000,0.6413,1342.2932,119522.3834,0.4798,-100823.8965
+A. spec rule as written,whole window,without costs,329.0000,0.7264,4423.6603,1455384.2360,0.3943,-1365587.9178
+A. spec rule as written,whole window,with costs,329.0000,0.5836,-1965.1488,-646533.9476,-0.1748,-1668102.8359
+B. with leverage limit (wings <= 3x belly DV01),in-sample,without costs,222.0000,0.7207,4163.5083,921809.6224,1.0111,-260721.0717
+B. with leverage limit (wings <= 3x belly DV01),in-sample,with costs,222.0000,0.5766,-1200.5289,-262548.8306,-0.2851,-573525.8327
+B. with leverage limit (wings <= 3x belly DV01),out-of-sample,without costs,92.0000,0.7717,6230.6189,575706.1521,2.3168,-89536.4828
+B. with leverage limit (wings <= 3x belly DV01),out-of-sample,with costs,92.0000,0.6413,1342.2932,119522.3834,0.4798,-100823.8965
+B. with leverage limit (wings <= 3x belly DV01),whole window,without costs,314.0000,0.7357,4769.1585,1497515.7745,1.2686,-260721.0717
+B. with leverage limit (wings <= 3x belly DV01),whole window,with costs,314.0000,0.5955,-455.4982,-143026.4472,-0.1201,-573525.8327

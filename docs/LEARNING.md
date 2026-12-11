@@ -458,3 +458,122 @@ PCk" = the part of the P&L's variance that comes from factor k alone:
 
 **Out-of-sample:** hedges sized with 2021-2023 loadings still held up in 2024-now. The level
 exposure stayed under 1% of variance for the steepeners and the slope correlations stayed about 0.9.
+
+## Milestone 6: Relative value (rich/cheap) and an honest backtest
+
+### The idea
+
+PCA on daily changes says 3 shapes explain about 96% of how the curve moves. If so, the curve's
+*level* on any day should also be close to "average curve + a mix of those 3 shapes". A maturity
+that sits well off that smooth curve looks out of line:
+
+```
+actual yield ABOVE the 3-factor curve  ->  CHEAP  (it pays more than the model says it should)
+actual yield BELOW the 3-factor curve  ->  RICH
+```
+
+### The math (`src/ycpca/relative_value.py`), all in bp
+
+```
+V3        = first 3 loading columns from the PCA on daily changes   (10 x 3)
+m         = average yield curve over the fitting window             (10 numbers)
+y_t       = the curve on day t
+model_t   = m + V3 * V3^T * (y_t - m)       keep only the part of today's deviation that is
+                                            a mix of level, slope and curvature
+residual  = y_t - model_t                   positive = cheap, negative = rich
+z         = (residual - its 60-day mean) / its 60-day std
+```
+
+`V3 * V3^T` is a projection matrix: it keeps the part of a vector that can be built from the 3
+shapes and throws away the rest. Because the loadings are orthonormal, the "mix" is just
+`V3^T * (y_t - m)`. That's the same formula as PCA scores, applied to levels instead of changes.
+
+`tests/test_relative_value.py` checks it: curves built from exactly 3 shapes give residuals of 0,
+and bumping the 7Y up 10 bp makes the 7Y residual positive (cheap).
+
+### Today (2026-12-09, `outputs/rich_cheap_today.png`)
+
+```
+          residual (bp)    z
+3M          -7.9         -2.2    rich
+7Y         -11.8         -1.2    rich
+10Y         -7.0         -2.5    rich
+20Y         +4.8         +2.3    cheap
+30Y        +12.6         +2.3    cheap
+```
+The long end (20Y, 30Y) is cheap and the 7Y-10Y sector is rich relative to a 3-factor curve. The
+residual and the z can disagree. For example, the 3Y is +1.3 bp (slightly cheap vs. the model) but
+z = -2.4, because it was much cheaper over the last 60 days and has richened fast. The z-score is
+what the trading rule uses.
+
+### The trading rule
+
+```
+signal:  |z| > 2 at the close of day t-1
+trade:   that maturity is the belly of a PC1/PC2-neutral fly; its two neighbors are the wings
+         z > 0 (cheap) -> long the belly, z < 0 (rich) -> short the belly; $10mm belly
+exit:    |z| < 0.5, or after 20 trading days
+costs:   0.25 bp x |DV01| of each leg, at entry and again at exit
+P&L:     -sum q_i * DV01_i * change_i, starting the day AFTER the signal
+```
+3M and 30Y can't be bellies (no neighbor on one side).
+
+### Avoiding look-ahead (the most important part)
+
+A backtest is only honest if every decision uses information available at that time. The spec's
+rich/cheap method fits one PCA on the whole window. That's fine for describing today, but in a
+backtest it would let a 2021 trade use loadings estimated from 2026 data. So the backtest uses
+**walk-forward** fits:
+
+```
+every 21 trading days:  fit PCA on the 252 days of changes that END THE DAY BEFORE
+                        mean curve m = average of those same 252 days
+z on day t:             uses residuals up to and including t only
+trade decided at t:     entered at t's close, P&L from t+1
+```
+`test_no_look_ahead` proves it: it changes every yield after a cut date and checks that every
+z-score up to that date stays exactly the same.
+
+### Results, 2021-01-04 to 2026-12-09 (`outputs/rv_report.txt`, `outputs/rv_backtest.png`)
+
+In-sample = first 70% of days (to 2025-02-26). Out-of-sample = last 30%.
+
+**A. The rule exactly as specified**
+```
+                          trades  hit rate  avg/trade   total     Sharpe   max drawdown
+in-sample   no costs        237     71%     $3,722     $880k      0.29      -$1.37mm
+            with costs      237     56%    -$3,249    -$766k     -0.25      -$1.67mm
+out-of-     no costs         92     77%     $6,231     $576k      2.32      -$90k
+sample      with costs       92     64%     $1,342     $120k      0.48      -$101k
+```
+
+Two trades explain the ugly in-sample drawdown. In Dec 2021 and Jan 2022 the rule shorted the
+2Y as rich, with 1Y and 3Y as wings. The 1Y and 2Y loadings on PC1 and PC2 were nearly
+proportional, so the neutral wings blew up: **$537mm of 1Y** against a $10mm 2Y belly. Then the
+Fed repriced 2022 hikes into the front end and those two trades lost $1.6mm combined.
+
+**B. Same rule with a leverage limit** (skip a fly if the wings carry more than 3x the belly's
+DV01; a 50/50 fly is 1x, and 90% of trades were under 1.6x)
+```
+in-sample   no costs        222     72%     $4,164     $922k      1.01      -$261k
+            with costs      222     58%    -$1,201    -$263k     -0.29      -$574k
+out-of-sample               identical to A (no signal was skipped there)
+```
+
+### What it means
+
+- **Before costs, mean reversion is real.** 72-77% of trades make money and the gross P&L line
+  climbs steadily, in-sample and out-of-sample.
+- **After costs, it doesn't work over the whole period.** Whole-window net P&L is -$647k (A) /
+  -$143k (B). The typical trade makes $5,000 before costs and pays $4,500 in costs. Break-even cost
+  is about 0.17-0.23 bp per leg per side, below the 0.25 bp assumption.
+- **The out-of-sample period is the best part** (net Sharpe 0.48). It's tempting to call that
+  "it works now". But it's 92 trades over 21 months, and its gross Sharpe (2.32) is far above the
+  in-sample one. More likely the last two years were calm for curve residuals than that the
+  strategy improved.
+- **Fat left tail:** a 70%+ hit rate can still lose money if the losers are huge. Neutral hedges
+  between very similar maturities can need enormous wings. Real desks cap leverage for exactly
+  this reason.
+- Honest caveat on B: I added the leverage limit *after* seeing the 2022 losses, which sit in the
+  in-sample period. So B's in-sample numbers are partly fitted to the data. The out-of-sample
+  numbers aren't affected, because B never skipped a signal there.

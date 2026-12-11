@@ -1,0 +1,72 @@
+RICH/CHEAP ON 2026-12-09 (fit 2021-01-04 to 2026-12-09; positive = cheap)
+     residual_bp     z   view
+3M         -7.94 -2.17   rich
+6M          2.76  1.59  cheap
+1Y          5.16  1.92  cheap
+2Y          6.86  0.74  cheap
+3Y          1.32 -2.44  cheap
+5Y         -4.93 -1.18   rich
+7Y        -11.81 -1.15   rich
+10Y        -6.96 -2.53   rich
+20Y         4.78  2.35  cheap
+30Y        12.58  2.28  cheap
+
+BACKTEST 2021-01-04 to 2026-12-09; in-sample before 2025-02-27, out-of-sample from 2025-02-27
+Rule: enter |z| > 2.0, exit |z| < 0.5 or 20 days; PC1/PC2-neutral fly with neighbors as wings; $10mm belly; cost 0.25 bp x |leg DV01| per leg at entry and at exit.
+Timing: signal at the close of day t-1 -> P&L from day t; PCA refit every 21 days on the prior 252 days (walk-forward).
+
+A. spec rule as written  (signal-days skipped by the limit: 0; break-even cost over the whole window: 0.173 bp per leg per side)
+                             trades hit rate avg P&L per trade ($) total P&L ($) Sharpe (annualized) max drawdown ($)
+in-sample     without costs     237    70.9%                 3,722       879,678                0.29       -1,365,588
+              with costs        237    56.1%                -3,249      -766,056               -0.25       -1,668,103
+out-of-sample without costs      92    77.2%                 6,231       575,706                2.32          -89,536
+              with costs         92    64.1%                 1,342       119,522                0.48         -100,824
+whole window  without costs     329    72.6%                 4,424     1,455,384                0.39       -1,365,588
+              with costs        329    58.4%                -1,965      -646,534               -0.17       -1,668,103
+
+By maturity:
+          trades       gross      costs         net  hit_rate_net  avg_days  max_wing_ratio
+maturity                                                                                   
+10Y           40   333927.83  336139.50    -2211.67          0.52     12.32            1.12
+1Y            37  1012970.82   80615.28   932355.54          0.49     12.54           51.64
+20Y           41   274591.78  579507.74  -304915.96          0.63     12.15            1.88
+2Y            44  -849081.98  492595.62 -1341677.60          0.64     11.41          170.21
+3Y            41   220016.26  118680.23   101336.03          0.63     12.12            1.17
+5Y            44   156240.05  208829.74   -52589.69          0.52     11.45            1.47
+6M            41    67391.48   25556.68    41834.80          0.63      9.93            3.69
+7Y            41   239327.99  259993.38   -20665.39          0.59     13.05            1.09
+
+Exit reasons: {'z reverted': 237, 'max hold': 86, 'end of data': 6}
+Worst 3 trades:
+maturity entry_date  exit_date    net_pnl  wing_dv01_ratio
+      2Y 2022-01-18 2022-02-15 -863010.69            11.39
+      2Y 2021-12-15 2022-01-13 -813332.68            30.93
+      1Y 2021-12-28 2022-01-26 -269992.37            13.44
+
+B. with leverage limit (wings <= 3x belly DV01)  (signal-days skipped by the limit: 102; break-even cost over the whole window: 0.228 bp per leg per side)
+                             trades hit rate avg P&L per trade ($) total P&L ($) Sharpe (annualized) max drawdown ($)
+in-sample     without costs     222    72.1%                 4,164       921,810                1.01         -260,721
+              with costs        222    57.7%                -1,201      -262,549               -0.29         -573,526
+out-of-sample without costs      92    77.2%                 6,231       575,706                2.32          -89,536
+              with costs         92    64.1%                 1,342       119,522                0.48         -100,824
+whole window  without costs     314    73.6%                 4,769     1,497,516                1.27         -260,721
+              with costs        314    59.6%                  -455      -143,026               -0.12         -573,526
+
+By maturity:
+          trades      gross      costs        net  hit_rate_net  avg_days  max_wing_ratio
+maturity                                                                                 
+10Y           40  333927.83  336139.50   -2211.67          0.52     12.32            1.12
+1Y            33   82929.00   37625.22   45303.78          0.55     12.64            2.00
+20Y           41  274591.78  579507.74 -304915.96          0.63     12.15            1.88
+2Y            37  111697.91   78958.41   32739.50          0.65     11.11            2.95
+3Y            41  220016.26  118680.23  101336.03          0.63     12.12            1.17
+5Y            44  156240.05  208829.74  -52589.69          0.52     11.45            1.47
+6M            37   78784.95   20807.99   57976.97          0.68     10.24            2.95
+7Y            41  239327.99  259993.38  -20665.39          0.59     13.05            1.09
+
+Exit reasons: {'z reverted': 227, 'max hold': 81, 'end of data': 6}
+Worst 3 trades:
+maturity entry_date  exit_date    net_pnl  wing_dv01_ratio
+     20Y 2021-02-04 2021-03-05 -138756.74             1.00
+      2Y 2022-02-03 2022-03-04  -99069.19             2.95
+     20Y 2022-12-21 2023-01-23  -96408.85             1.00

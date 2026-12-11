@@ -568,3 +568,127 @@ def plot_hedge_comparison(
     )
     fig.tight_layout()
     return _save(fig, filename, out_dir)
+
+
+# ---------------------------------------------------------------------------
+# Milestone 6: relative value charts
+# ---------------------------------------------------------------------------
+
+CHEAP = "#c4511a"  # orange-red: yield above model
+RICH = "#1c5fae"  # blue: yield below model
+
+
+def plot_rich_cheap_today(
+    resid_row: pd.Series,
+    z_row: pd.Series,
+    date,
+    fit_label: str,
+    filename="rich_cheap_today.png",
+    out_dir=None,
+) -> Path:
+    """Residual (actual minus 3-factor model, bp) by maturity for one date, z-scores labeled."""
+    fig, ax = plt.subplots(figsize=(10, 4.8))
+    x = range(len(resid_row))
+    colors = [CHEAP if v > 0 else RICH for v in resid_row]
+    ax.axhline(0, color=TEXT, linewidth=1)
+    ax.bar(x, resid_row.to_numpy(), color=colors, width=0.6)
+    for xi, (v, z) in enumerate(zip(resid_row, z_row, strict=True)):
+        ax.annotate(
+            f"{v:+.1f} bp\nz {z:+.1f}",
+            xy=(xi, v),
+            xytext=(0, 4 if v >= 0 else -4),
+            textcoords="offset points",
+            ha="center",
+            va="bottom" if v >= 0 else "top",
+            fontsize=8,
+            color=TEXT,
+        )
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(resid_row.index)
+    lim = max(abs(resid_row).max() * 1.45, 1)
+    ax.set_ylim(-lim, lim)
+    _style(ax, f"Rich/cheap vs. the 3-factor model on {date}", "Actual minus model (bp)")
+    ax.text(
+        0.01,
+        0.97,
+        "Above 0 = yield higher than model = CHEAP",
+        transform=ax.transAxes,
+        fontsize=9,
+        color=CHEAP,
+        va="top",
+    )
+    ax.text(
+        0.01,
+        0.03,
+        "Below 0 = yield lower than model = RICH",
+        transform=ax.transAxes,
+        fontsize=9,
+        color=RICH,
+        va="bottom",
+    )
+    ax.text(
+        0,
+        -0.13,
+        f"Model = window-average curve + projection on PC1-PC3 ({fit_label}). "
+        "z = residual vs. its own last 60 days.",
+        transform=ax.transAxes,
+        fontsize=8,
+        color=TEXT_MUTED,
+    )
+    return _save(fig, filename, out_dir)
+
+
+def plot_rv_backtest(
+    dailies: dict, split_date, summaries: dict, filename="rv_backtest.png", out_dir=None
+) -> Path:
+    """One panel per strategy variant: cumulative P&L with and without costs; OOS shaded."""
+    fig, axes = plt.subplots(len(dailies), 1, figsize=(11, 4.2 * len(dailies)), sharex=True)
+    for ax, (name, daily) in zip(axes, dailies.items(), strict=True):
+        ax.axvspan(
+            split_date, daily.index[-1], color="#eeeeee", zorder=0, label="Out-of-sample (last 30%)"
+        )
+        ax.axhline(0, color="#999999", linewidth=0.8)
+        for col, label, color in [
+            ("gross", "Without costs", SERIES_COLORS[0]),
+            ("net", "With costs", SERIES_COLORS[1]),
+        ]:
+            cum = daily[col].cumsum() / 1000
+            ax.plot(cum.index, cum.to_numpy(), color=color, linewidth=2, label=label)
+            ax.annotate(
+                f"${cum.iloc[-1]:,.0f}k",
+                xy=(cum.index[-1], cum.iloc[-1]),
+                xytext=(6, 0),
+                textcoords="offset points",
+                va="center",
+                fontsize=9,
+                color=TEXT,
+            )
+        sh = summaries[name]["Sharpe (annualized)"]
+        _style(
+            ax,
+            f"{name}: Sharpe with costs in-sample {sh[('in-sample', 'with costs')]:.2f}, "
+            f"out-of-sample {sh[('out-of-sample', 'with costs')]:.2f}",
+            "Cumulative P&L ($ thousands)",
+        )
+        ax.title.set_fontsize(10)
+        ax.legend(frameon=False, loc="lower left", fontsize=9)
+    fig.suptitle(
+        "Rich/cheap mean-reversion backtest, 2021-now ($10mm belly per trade, "
+        "walk-forward PCA, no look-ahead)",
+        x=0.01,
+        ha="left",
+        fontsize=12,
+        color=TEXT,
+    )
+    axes[-1].text(
+        0,
+        -0.16,
+        "Research test only: P&L from yield changes with fixed DV01s; "
+        "no carry, roll-down or financing; costs = 0.25 bp x leg DV01 at entry and "
+        "exit.",
+        transform=axes[-1].transAxes,
+        fontsize=8,
+        color=TEXT_MUTED,
+    )
+    fig.tight_layout()
+    return _save(fig, filename, out_dir)
