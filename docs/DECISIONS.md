@@ -174,3 +174,11 @@ Choices the spec left open, with the simplest reasonable option picked.
     Series colors use the project palette in the same order as the PNG charts.
 52. **Smoke tests with `streamlit.testing.v1.AppTest`** (headless). They're skipped if
     `data/processed/` is missing.
+
+## Milestone 8
+
+53. **`scripts/build_events.py` is not part of `build_all.py`.** Event calendars are source data:
+    rebuilding them re-fetches Fed pages. They're committed with source URLs and rebuilt with
+    `make events` only when needed. `build_all.py` regenerates every chart and table.
+54. **`data/processed/` is committed** (about 0.8 MB) so a fresh clone can run the tests and the app
+    offline. The raw download cache (`data/raw/`) is not committed, per the spec.

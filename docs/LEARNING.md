@@ -629,3 +629,25 @@ that every tab runs without an error with:
 - correlation + 5 factors + the butterfly,
 - the full 2006-now window (where the backtest correctly says it lacks history),
 - a CPI day (2022-09-13) in the Day Explorer.
+
+## Milestone 8: Polish and reproducibility
+
+- `scripts/build_all.py` regenerates every file in `outputs/`. Check: delete `outputs/`, run
+  `make all`, and `git status` shows no changes. The pipeline is deterministic: bootstrap and
+  cross-check seeds are fixed, and nothing depends on the clock except the 1-day download cache.
+- A fresh clone + `make install` + `make test` passes. The committed `data/processed/` means tests
+  and the dashboard work without downloading anything.
+- `README.md` has the summary, key findings, charts, the method in plain-text math, how to run, and
+  limitations.
+
+Checklist from SPEC Section 11 ("common mistakes"), and where each is handled:
+```
+PCA on changes, not levels           fit_pca is only called on changes (levels only in Comparison 2)
+demean before covariance             fit_pca subtracts column means; test_pca checks it
+N x N, not T x T                     covariance_matrix returns Xc^T Xc / (T-1), shape tested
+eigh, ascending order                np.linalg.eigh, then reversed; tested vs sklearn
+sign convention                      fix_signs; rolling heatmap shows no flips
+percent vs bp                        yields stay in %, every change/residual is * 100 to bp
+look-ahead in the backtest           walk_forward + test_no_look_ahead
+profits without costs / OOS split    rv_report shows with/without costs and in/out-of-sample
+```
