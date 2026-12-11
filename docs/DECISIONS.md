@@ -56,6 +56,7 @@ Choices the spec left open, with the simplest reasonable option picked.
     spec's rule would call it bull/bear based on the sign of a sub-2 bp average move. I label these
     plain "steepener" / "flattener" (a twist) instead. That's about 25% of days since 2021, so it matters.
     To return to the spec's rule, delete one `if` in `attribution.label_move`.
+    **Approved by the owner** after Milestone 3 review.
 18. **r2_3factor definition:** `1 - sum(residual^2) / sum((change - fit mean)^2)`, which is always between
     0 and 1. It is NaN when the day's move equals the fit mean exactly (no move to explain).
 19. **explain_day on a non-trading date** (weekend, holiday) uses the most recent earlier trading day
