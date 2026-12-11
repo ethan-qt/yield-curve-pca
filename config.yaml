@@ -1,0 +1,25 @@
+# All tunable settings for the project. Change values here, not in the code.
+data:
+  source: fred                 # fred | treasury
+  start_date: 2006-02-09         # 30Y reintroduced this day; FRED 30Y before it is not a Treasury quote (see docs/DECISIONS.md)
+  end_date: latest
+  maturities: [3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y]
+  # optional: add 1M if desired (FRED DGS1MO starts 2001)
+pca:
+  use_changes: true            # daily changes, never levels, unless running the levels comparison
+  units: bp
+  matrix: covariance           # covariance | correlation
+  n_factors: 3
+  main_window: [2021-01-01, latest]   # default "recent regime" analysis window
+rolling:
+  window_days: 252             # ~1 trading year
+  step_days: 21                # ~1 month
+attribution:
+  quiet_threshold_bp: 2.0      # if |level| and |slope| moves are both below this, label "quiet"
+hedging:
+  default_notional: 10000000   # $10mm
+relative_value:
+  zscore_lookback_days: 60
+  entry_z: 2.0
+  exit_z: 0.5
+  cost_bp_per_trade: 0.25      # round-trip cost assumption per leg, in bp of yield
