@@ -1,6 +1,8 @@
 """Run the full pipeline end to end and regenerate everything in outputs/.
 
-Each milestone adds its step here. Pass --refresh to force fresh downloads.
+Each milestone adds its step here. Event calendars are built separately
+(scripts/build_events.py) because the BLS part needs a manual browser step; see that file.
+Pass --refresh to force fresh downloads.
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-STEPS = ["build_data.py", "build_pca.py", "build_attribution.py"]
+STEPS = ["build_data.py", "build_pca.py", "build_attribution.py", "build_rolling_events.py"]
 
 
 def main() -> int:

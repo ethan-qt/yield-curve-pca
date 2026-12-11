@@ -63,3 +63,39 @@ Choices the spec left open, with the simplest reasonable option picked.
     and adds a `note`. Dates before the data starts raise an error.
 20. **recent_attribution.png** uses three panels (level, slope, curvature) on a shared date axis instead
     of stacked bars. The three measures are different spreads, so stacking them doesn't sum to anything.
+
+## Milestone 4
+
+21. **FOMC event date = the policy statement's release date**, read from the statement URL on
+    federalreserve.gov (the FOMC calendar page for 2021-2027, the historical-materials page for each
+    of 2006-2020). This is the day markets learned the decision (e.g. the Jan 21, 2008 call's
+    statement came out 2008-01-22). Meetings and calls with no statement are skipped.
+22. **FOMC types:** "scheduled" (regular meetings), "unscheduled" (conference calls/unscheduled meetings
+    that issued a statement: 2007-08-10, 2007-08-17, 2008-01-22, 2008-03-11, 2008-10-08, 2010-05-09,
+    2020-03-03, 2020-03-15) and "notation vote" (2025-08-22). **Only scheduled ones are used in the
+    analysis.** The others are kept in the CSV for reference.
+23. **BLS dates via a browser:** bls.gov returns HTTP 403 to scripts, so the CPI and Employment
+    Situation archive pages were read in a browser on 2026-12-11.
+    - The release dates (from each archived file name) were saved to `data/events/raw/*.txt` and
+      matched against a checksum computed in the browser.
+    - 13 releases were opened and the embargo date printed inside each matched the file-name date.
+      These included the shutdown-delayed ones: CPI on 2013-10-30 and 2025-10-24, jobs on
+      2013-10-22 and 2025-11-20.
+    - Archived releases before Feb 2008 exist only as PDF, so those rows link to the PDF.
+    - A check that every source URL loads was cut short when bls.gov rate-limited the browser
+      (HTTP 429). The roughly 150 URLs checked before that (2006-2016) all returned 200.
+    - The October 2025 CPI was never published (2025 appropriations lapse), so there is no row for it.
+24. **Coverage:** 2006 to the latest release before 2026-12-11 for all three calendars, which covers
+    the whole data period.
+25. **Two CPI release days had no market data:** 2017-04-14 and 2020-04-10 were Good Fridays
+    (Treasury market closed, no FRED values), so they're dropped from the analysis.
+26. **Baseline for the ratio:** days with NO FOMC, CPI or jobs release, so overlapping event days
+    don't inflate "normal".
+27. **Scores for the event test:** each sample window is scored with its own PCA fit (full sample
+    with the full-sample fit, 2021-now with the 2021-now fit).
+28. **Rolling windows** are counted in rows (trading days), dated by the window's last day. The latest
+    day is always included as a final window even if it isn't on the 21-day grid.
+29. **Zero-rate shading** in the rolling chart is derived from the data (3M yield below 0.25% for at
+    least 21 days), not from remembered dates.
+30. **Extra test file** `tests/test_rolling.py` and `tests/test_events.py` (not listed in the spec)
+    check both modules on synthetic data with known answers.

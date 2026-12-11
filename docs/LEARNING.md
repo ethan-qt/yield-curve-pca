@@ -262,3 +262,101 @@ a "PC3" butterfly trade in Milestone 5.
 Each of these has a 3-factor R^2 of 96-100%: big days are almost pure level/slope/curvature moves.
 
 Try any date: `make explain DATE=2023-03-13`.
+
+## Milestone 4a: Rolling PCA (how the factors change over time)
+
+### The concept
+
+One PCA over 20 years averages very different markets together. Instead, refit PCA on a
+**sliding window** of 252 trading days (about a year), moving forward 21 days (about a month)
+each time. Each window is dated by its LAST day, so the value at date t only uses data up to t.
+For every window we record:
+
+```
+explained_k  = lambda_k / sum(lambda)                 (how important each factor is)
+loadings     = the shapes, with the same sign rules as Milestone 2
+stability_k  = | cos(angle between v_k now and v_k in the previous window) |
+             = | v_k(now) . v_k(prev) |               (both have length 1)
+```
+
+Stability near 1 = same shape as last month. A sudden drop = the shape changed, OR two factors
+with similar variance swapped places (PCA always sorts by variance, so if "slope" and "curvature"
+are nearly tied, a small change can flip which one is called PC2).
+
+### What changed (`outputs/rolling_explained.png`, `outputs/rolling_loadings_heatmap.png`)
+
+The gray shading marks periods when the 3M yield in our data was below 0.25% (zero rates).
+It's computed from the data, not typed in.
+
+```
+                         PC1     PC2     PC3     (yearly averages of the rolling windows)
+2008                     71.5    21.4    4.0
+2010-2013                ~89-90  ~5-7    ~1.5
+2018                     76.9     8.8    6.3
+2022                     79.6    11.5    4.8
+2024                     86.2     9.1    2.1
+```
+
+- **2007-2009 (crisis):** PC1 dropped to about 61-75% and PC2 jumped to about 31%. The heatmap shows
+  why: in this period "slope" was mostly **3M bills moving on their own** (3M loading around -0.7).
+  When investors flee into T-bills, the bill yield falls while longer yields don't follow.
+- **2009-2015 (zero rates):** with the Fed pinning short rates at zero, 3M-1Y barely moved. Almost
+  everything was one factor (PC1 around 90%), and the slope factor became "2Y-5Y vs 20Y-30Y". Curvature
+  almost disappeared (about 1-2%).
+- **2016-2019 (rates rising from zero):** the front end came alive again and curvature grew (PC3 about
+  6% in 2018), because the market now had to price how fast the Fed would hike.
+- **2020:** a short drop in PC1 after March 2020, then another zero-rate period (shaded) until early
+  2022, with a big stability break in early 2021 when the slope shape reorganized.
+- **2022-2023 (hiking cycle):** PC1 stayed near 80% while PC2 (about 11%, peaking near 14%) and PC3
+  (about 5%) were higher than
+  in the zero-rate years. With the Fed moving fast, the front end moved independently of the long
+  end. That's more curve risk, which a duration-only hedge would miss.
+
+Lesson for hedging (Milestone 5): loadings from one regime can be wrong in another. A hedge
+built with 2012 shapes would have treated 3M-1Y as having almost no level exposure.
+
+## Milestone 4b: Event analysis
+
+### Event calendars (official sources only)
+
+| File | Source | How the date was obtained |
+|---|---|---|
+| `data/events/fomc_dates.csv` | federalreserve.gov FOMC calendar and historical-materials pages | the release date in each meeting's statement URL (e.g. `monetary20260128a.htm` = 2026-01-28) |
+| `data/events/cpi_dates.csv` | bls.gov CPI archived news releases | the release date in each archived file name (`cpi_MMDDYYYY`) |
+| `data/events/jobs_dates.csv` | bls.gov Employment Situation archived news releases | same (`empsit_MMDDYYYY`) |
+
+Every row has a `source_url` pointing to that specific release.
+
+### The test
+
+```
+ratio = mean(|score| on event days) / mean(|score| on days with no FOMC, CPI or jobs release)
+```
+
+ratio = 1.5 means the factor moves 50% more than on a normal day. Two checks for luck:
+- **Welch t-test** (are the two averages different, allowing different spreads?).
+- **Bootstrap 95% interval:** resample each group's days with replacement 2,000 times, recompute the
+  ratio, and take the middle 95%. If the interval doesn't contain 1.0, luck is an unlikely explanation.
+
+### Results (`outputs/event_impact.txt`)
+
+```
+                     Full sample 2006-now          2021-now
+                     PC1    PC2    PC3             PC1    PC2    PC3
+FOMC (scheduled)     1.34   1.32   1.43            1.37   1.24*  1.26*
+CPI                  1.28   1.22   1.13*           1.60   1.51   1.15*
+Jobs                 1.55   1.17   1.32            1.77   1.30   1.00*
+(* = bootstrap interval includes 1.0, so not clearly different from a normal day)
+```
+
+- **The spec's guess was "Fed days load more on slope, CPI days on level".** The data only partly
+  agrees. Since 2021, **CPI and jobs days** have the biggest level moves (60-77% above normal), and
+  CPI also moves the slope (+51%). **Scheduled Fed days** do move the curve more than normal days
+  (level +37%), but their slope and curvature effects since 2021 aren't statistically clear.
+- Over the full sample, Fed days raise all three factors by a similar 30-40%. Jobs days have the
+  biggest level effect (+55%).
+- A likely reason Fed days look modest: the Fed rarely surprises. The decision is usually priced in
+  advance, and the market moves on data releases that change what the Fed is expected to do.
+  (This is an interpretation, not something the test proves.)
+- With 9 tests per window, expect about one p < 0.05 by luck alone. The strong results (p < 0.01,
+  intervals well above 1) are the trustworthy ones.

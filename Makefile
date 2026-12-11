@@ -1,7 +1,7 @@
 # Shortcuts. Run `make install` once, then `make data`, `make test`, `make app`.
 PY := .venv/bin/python
 
-.PHONY: install data refresh pca attribution explain test lint app all
+.PHONY: install data refresh pca attribution explain events rolling test lint app all
 
 install:
 	python3.11 -m venv .venv
@@ -22,6 +22,12 @@ attribution:     ## daily factor attribution for every day
 
 explain:         ## explain one day: make explain DATE=2023-03-13
 	$(PY) scripts/explain_day.py $(DATE)
+
+events:          ## rebuild data/events/*.csv from Fed pages + saved BLS date lists
+	$(PY) scripts/build_events.py
+
+rolling:         ## rolling PCA + event analysis
+	$(PY) scripts/build_rolling_events.py
 
 test:
 	$(PY) -m pytest -q

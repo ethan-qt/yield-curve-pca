@@ -314,3 +314,163 @@ def plot_recent_attribution(
     )
     fig.tight_layout()
     return _save(fig, filename, out_dir)
+
+
+# ---------------------------------------------------------------------------
+# Milestone 4: rolling PCA and event charts
+# ---------------------------------------------------------------------------
+
+
+def _shade_zero_rates(ax, yields: pd.DataFrame | None, threshold_pct: float = 0.25) -> None:
+    """Shade periods when the 3M yield was below `threshold_pct` (data-driven 'zero rates')."""
+    if yields is None:
+        return
+    low = yields["3M"] < threshold_pct
+    # Find start/end of each run of True values.
+    runs = (low != low.shift()).cumsum()
+    first = True
+    for _, block in low[low].groupby(runs[low]):
+        if len(block) < 21:
+            continue  # ignore blips shorter than a month
+        ax.axvspan(
+            block.index[0],
+            block.index[-1],
+            color="#eeeeee",
+            zorder=0,
+            label=f"3M yield < {threshold_pct}%" if first else None,
+        )
+        first = False
+
+
+def plot_rolling_explained(
+    roll, yields=None, filename="rolling_explained.png", out_dir=None
+) -> Path:
+    """Top: % explained by PC1-3 per rolling window. Bottom: shape stability vs previous window."""
+    from ycpca.pca import FACTOR_NAMES
+
+    fig, (ax1, ax2) = plt.subplots(
+        2, 1, figsize=(11, 7), sharex=True, gridspec_kw={"height_ratios": [3, 2]}
+    )
+    for ax in (ax1, ax2):
+        _shade_zero_rates(ax, yields)
+    for i, pc in enumerate(roll.explained.columns):
+        s = 100 * roll.explained[pc]
+        ax1.plot(
+            s.index,
+            s.values,
+            color=SERIES_COLORS[i],
+            linewidth=2,
+            label=f"{pc} {FACTOR_NAMES.get(pc, '')}",
+        )
+        st = roll.stability[pc]
+        ax2.plot(st.index, st.values, color=SERIES_COLORS[i], linewidth=1.5, label=pc)
+    _style(
+        ax1,
+        f"Rolling PCA: % of daily-change variance explained "
+        f"({roll.window_days}-day windows, stepped every {roll.step_days} days)",
+        "% explained",
+    )
+    ax1.set_ylim(0, 100)
+    ax1.legend(frameon=False, loc="center left", ncols=4, fontsize=9)
+    _style(
+        ax2,
+        "Shape stability: |cosine| between each window's loadings and the previous "
+        "window's (1 = same shape)",
+        "|cosine|",
+    )
+    ax2.title.set_fontsize(10)
+    ax2.set_ylim(0, 1.05)
+    ax2.legend(frameon=False, loc="lower left", ncols=3, fontsize=9)
+    fig.tight_layout()
+    return _save(fig, filename, out_dir)
+
+
+def plot_rolling_loadings_heatmap(
+    roll, pc: str = "PC2", filename="rolling_loadings_heatmap.png", out_dir=None
+) -> Path:
+    """Heatmap of one PC's loadings: rows = maturities, columns = window end dates."""
+    from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+
+    from ycpca.pca import FACTOR_NAMES
+
+    L = roll.loadings[pc]
+    # Diverging: blue (negative) -> neutral gray (0) -> orange (positive).
+    cmap = LinearSegmentedColormap.from_list("div", ["#1c5fae", "#e8e8e8", "#c4511a"])
+    lim = float(abs(L.to_numpy()).max())
+    fig, ax = plt.subplots(figsize=(11, 4.6))
+    dates = mdates_num(L.index)
+    mesh = ax.pcolormesh(
+        dates,
+        range(len(L.columns)),
+        L.T.to_numpy(),
+        cmap=cmap,
+        norm=TwoSlopeNorm(0, -lim, lim),
+        shading="nearest",
+    )
+    ax.set_yticks(range(len(L.columns)))
+    ax.set_yticklabels(L.columns)
+    ax.xaxis_date()
+    cbar = fig.colorbar(mesh, ax=ax, pad=0.01)
+    cbar.set_label("Loading", color=TEXT_MUTED)
+    _style(
+        ax,
+        f"{pc} ({FACTOR_NAMES.get(pc, '')}) loadings by maturity, rolling "
+        f"{roll.window_days}-day windows",
+        "Maturity",
+    )
+    ax.grid(False)
+    ax.text(
+        0,
+        -0.14,
+        "Each column is one window, dated by its last day. Blue = yield moves "
+        "down when the PC score is positive; orange = up.",
+        transform=ax.transAxes,
+        fontsize=8,
+        color=TEXT_MUTED,
+    )
+    return _save(fig, filename, out_dir)
+
+
+def mdates_num(index):
+    import matplotlib.dates as mdates
+
+    return mdates.date2num(pd.DatetimeIndex(index).to_pydatetime())
+
+
+def plot_event_impact(tables: dict, filename="event_impact.png", out_dir=None) -> Path:
+    """Grouped bars: x = factor, one bar per event type, y = ratio of mean |score| vs
+    no-event days, with bootstrap 95% intervals. One panel per sample window."""
+    import numpy as np
+
+    from ycpca.pca import FACTOR_NAMES
+
+    fig, axes = plt.subplots(1, len(tables), figsize=(6 * len(tables), 4.6), sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, (title, tab) in zip(axes, tables.items(), strict=True):
+        factors = list(dict.fromkeys(tab["factor"]))
+        events = list(dict.fromkeys(tab["event"]))
+        width = 0.8 / len(events)
+        ax.axhline(1, color=TEXT, linewidth=1)
+        for j, ev in enumerate(events):
+            sub = tab[tab["event"] == ev].set_index("factor").loc[factors]
+            x = np.arange(len(factors)) + (j - (len(events) - 1) / 2) * width
+            err = np.vstack([sub["ratio"] - sub["ci_low"], sub["ci_high"] - sub["ratio"]])
+            ax.bar(x, sub["ratio"], width=width * 0.92, color=SERIES_COLORS[j], label=ev)
+            ax.errorbar(
+                x, sub["ratio"], yerr=err, fmt="none", ecolor="#555555", elinewidth=1, capsize=3
+            )
+        ax.set_xticks(range(len(factors)))
+        ax.set_xticklabels([f"{f}\n{FACTOR_NAMES.get(f, '')}" for f in factors])
+        _style(ax, title, "Mean |score| on event days / no-event days" if ax is axes[0] else "")
+        ax.title.set_fontsize(11)
+        ax.legend(frameon=False, fontsize=9, loc="upper right")
+    fig.suptitle(
+        "Factor moves on event days vs. days with no FOMC/CPI/jobs release "
+        "(bars = ratio, whiskers = bootstrap 95% interval; 1.0 = no difference)",
+        x=0.01,
+        ha="left",
+        fontsize=11,
+        color=TEXT,
+    )
+    fig.tight_layout()
+    return _save(fig, filename, out_dir)
