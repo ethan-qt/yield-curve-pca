@@ -1,0 +1,16 @@
+,trade,days,daily P&L std ($),worst day ($),target factor,"corr(P&L, target score)",var share PC1,var share PC2,var share PC3
+in-sample 2021-now,1. DV01-neutral 2s10s steepener,1484,7910.0564,-30175.7122,PC2,0.9109,0.0035,0.8297,0.0499
+in-sample 2021-now,2. PC1-neutral 2s10s steepener,1484,8028.3600,-29769.1487,PC2,0.9136,0.0000,0.8347,0.0490
+in-sample 2021-now,3. PC1/PC2-neutral 2s5s10s fly,1484,5740.7561,-23269.2276,PC3,0.2526,0.0000,0.0000,0.0638
+in-sample 2021-now,4. 50/50 DV01-neutral 2s5s10s fly,1484,6428.7978,-22005.0532,PC3,0.2040,0.1787,0.0283,0.0416
+in-sample 2021-now,5. PC1/PC2-neutral 3M/2Y/30Y fly,1484,17782.0929,-142679.3530,PC3,0.9213,0.0000,0.0000,0.8488
+out-of-sample 2024-now,1. DV01-neutral 2s10s steepener,734,6362.3649,-22782.7571,PC2,0.8887,0.0059,0.8543,0.0323
+out-of-sample 2024-now,2. PC1-neutral 2s10s steepener,734,6480.8002,-21987.3004,PC2,0.9024,0.0000,0.8611,0.0315
+out-of-sample 2024-now,3. PC1/PC2-neutral 2s5s10s fly,734,4965.6745,-19661.6744,PC3,0.1880,0.0000,0.0000,0.0380
+out-of-sample 2024-now,4. 50/50 DV01-neutral 2s5s10s fly,734,5490.9383,-20295.6742,PC3,0.2201,0.2034,0.0377,0.0243
+out-of-sample 2024-now,5. PC1/PC2-neutral 3M/2Y/30Y fly,734,10588.6328,-47686.2594,PC3,0.8973,0.0000,0.0000,0.9297
+zero-rate era 2009-2015,1. DV01-neutral 2s10s steepener,1752,8672.3435,-55265.7929,PC2,0.4982,0.6054,0.2482,0.0816
+zero-rate era 2009-2015,2. PC1-neutral 2s10s steepener,1752,4685.9635,-61116.0897,PC2,0.8182,0.0000,0.6695,0.1895
+zero-rate era 2009-2015,3. PC1/PC2-neutral 2s5s10s fly,1752,7826.3721,-49096.8001,PC3,0.6343,0.0000,0.0000,0.4024
+zero-rate era 2009-2015,4. 50/50 DV01-neutral 2s5s10s fly,1752,8702.2359,-42896.5258,PC3,0.3737,0.3886,0.1610,0.1396
+zero-rate era 2009-2015,5. PC1/PC2-neutral 3M/2Y/30Y fly,1752,35665.5737,-197284.1513,PC3,0.3909,0.0000,0.0000,0.1528

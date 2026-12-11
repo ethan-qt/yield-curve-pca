@@ -474,3 +474,97 @@ def plot_event_impact(tables: dict, filename="event_impact.png", out_dir=None) -
     )
     fig.tight_layout()
     return _save(fig, filename, out_dir)
+
+
+# ---------------------------------------------------------------------------
+# Milestone 5: hedge comparison
+# ---------------------------------------------------------------------------
+
+
+def plot_hedge_comparison(
+    periods: dict, pnls, S, filename="hedge_comparison.png", out_dir=None
+) -> Path:
+    """Left: daily P&L std of each trade in several periods.
+    Middle: does the level-neutral steepener track slope (PC2)?
+    Right: which butterfly actually tracks curvature (PC3)?"""
+    import numpy as np
+
+    fig, axes = plt.subplots(1, 3, figsize=(17, 5.6), gridspec_kw={"width_ratios": [1.7, 1, 1]})
+    ax = axes[0]
+    names = list(next(iter(periods.values())).index)
+    x = np.arange(len(names))
+    w = 0.8 / len(periods)
+    for j, (lab, tab) in enumerate(periods.items()):
+        vals = tab.loc[names, "daily P&L std ($)"].to_numpy() / 1000
+        ax.bar(
+            x + (j - (len(periods) - 1) / 2) * w,
+            vals,
+            width=w * 0.92,
+            color=SERIES_COLORS[j],
+            label=lab,
+        )
+    ax.set_xticks(x)
+    ax.set_xticklabels(
+        [n.replace("-neutral ", "-neutral\n").replace(" fly", "\nfly") for n in names],
+        fontsize=7.5,
+    )
+    _style(ax, "Daily P&L volatility per trade ($10mm leg)", "Std of daily P&L ($ thousands)")
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+
+    ax = axes[1]
+    name = next(n for n in pnls if n.startswith("2."))
+    p, s = pnls[name], S.loc[pnls[name].index, "PC2"]
+    ax.axhline(0, color="#999999", linewidth=0.8)
+    ax.axvline(0, color="#999999", linewidth=0.8)
+    ax.scatter(s, p / 1000, s=9, color=SERIES_COLORS[0], alpha=0.5, linewidths=0)
+    _style(
+        ax,
+        f"{name.split('. ', 1)[1]}, 2021-now\nvs. its target factor PC2 (slope)",
+        "Daily P&L ($ thousands)",
+    )
+    ax.title.set_fontsize(10)
+    ax.set_xlabel("PC2 score that day", color=TEXT_MUTED)
+    ax.text(
+        0.03,
+        0.95,
+        f"corr = {p.corr(s):.2f}",
+        transform=ax.transAxes,
+        va="top",
+        fontsize=10,
+        color=TEXT,
+    )
+
+    ax = axes[2]
+    ax.axhline(0, color="#999999", linewidth=0.8)
+    ax.axvline(0, color="#999999", linewidth=0.8)
+    for j, key in enumerate(("3.", "5.")):
+        name = next(n for n in pnls if n.startswith(key))
+        p, s = pnls[name], S.loc[pnls[name].index, "PC3"]
+        label = name.split(". ", 1)[1].replace("PC1/PC2-neutral ", "")
+        ax.scatter(
+            s,
+            p / 1000,
+            s=9,
+            color=SERIES_COLORS[j + 1],
+            alpha=0.45,
+            linewidths=0,
+            label=f"{label} (corr {p.corr(s):.2f})",
+        )
+    _style(
+        ax,
+        "PC1/PC2-neutral flies, 2021-now,\nvs. the curvature factor PC3",
+        "Daily P&L ($ thousands)",
+    )
+    ax.title.set_fontsize(10)
+    ax.set_xlabel("PC3 score that day", color=TEXT_MUTED)
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    fig.suptitle(
+        "Hedge risk check: naive vs. factor-neutral trades (P&L from actual daily "
+        "yield changes; DV01s held fixed; no carry/roll-down)",
+        x=0.01,
+        ha="left",
+        fontsize=12,
+        color=TEXT,
+    )
+    fig.tight_layout()
+    return _save(fig, filename, out_dir)

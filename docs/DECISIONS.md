@@ -99,3 +99,25 @@ Choices the spec left open, with the simplest reasonable option picked.
     least 21 days), not from remembered dates.
 30. **Extra test file** `tests/test_rolling.py` and `tests/test_events.py` (not listed in the spec)
     check both modules on synthetic data with known answers.
+
+## Milestone 5
+
+31. **Par-bond simplification** (as the spec says): every maturity is a par bond with semiannual
+    coupons and coupon = that day's CMT yield. Maturities under 1 year use the same formula (a 3M
+    "bond" has half a coupon period). Real Treasuries trade away from par, bills pay no coupon, and
+    constant-maturity yields aren't tradable securities.
+32. **Which DV01s and loadings:** DV01s from the par yields on the last day of the window used to fit
+    the loadings (2026-12-09 for the main trades). Both are **held constant** through the P&L
+    backtest. In reality DV01s drift as yields move and bonds age.
+33. **P&L** = `-sum q_i * DV01_i * change_i`. That's first-order only: no convexity, carry, roll-down,
+    financing (repo) or transaction costs. This is a risk check, not a profit estimate.
+34. **Naive fly for comparison:** the classic 50/50 DV01-weighted 2s5s10s fly (each wing carries half
+    the belly's DV01). The spec asked for "naive vs factor-neutral"; this is the standard naive fly.
+35. **Extra checks not in the spec:**
+    - An out-of-sample test: hedges built with 2021-2023 loadings and DV01s, P&L over 2024-now.
+    - A zero-rate-era (2009-2015) test, which shows when DV01-neutral vs PC1-neutral really matters.
+    - Trade 5, a PC1/PC2-neutral 3M/2Y/30Y fly, added because our PC3 is bill-driven and 2s5s10s
+      barely loads on it. Trade 5 needs $221mm of 3M bills and is a teaching example, not a
+      practical trade.
+36. **Belly direction:** the fly is SHORT the 5Y belly ($10mm), as the spec suggests, so it gains when
+    the belly cheapens relative to the wings (positive PC3 exposure under our sign convention).

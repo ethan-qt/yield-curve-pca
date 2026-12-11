@@ -1,0 +1,48 @@
+TRADES (DV01s at 2026-12-09 par yields; loadings fit on 2021-01-04 to 2026-12-09)
+E_k = dollars gained per +1 unit of factor k's score. 1 unit of score: PC1 std 16.1, PC2 std 5.9, PC3 std 3.6 units/day.
+                            trade   leg notional ($) leg DV01 ($/bp) yield (%) E_PC1 ($/unit) E_PC2 ($/unit) E_PC3 ($/unit)
+  1. DV01-neutral 2s10s steepener    2Y   10,000,000           1,886      4.78                                             
+  1. DV01-neutral 2s10s steepener   10Y   -2,410,474          -1,886      4.92                                             
+  1. DV01-neutral 2s10s steepener TOTAL                           -0                      -29          1,214           -496
+   2. PC1-neutral 2s10s steepener    2Y   10,000,000           1,886      4.78                                             
+   2. PC1-neutral 2s10s steepener   10Y   -2,514,399          -1,967      4.92                                             
+   2. PC1-neutral 2s10s steepener TOTAL                          -81                       -0          1,236           -499
+   3. PC1/PC2-neutral 2s5s10s fly    2Y   11,223,049           2,117      4.78                                             
+   3. PC1/PC2-neutral 2s5s10s fly    5Y  -10,000,000          -4,401      4.78                                             
+   3. PC1/PC2-neutral 2s5s10s fly   10Y    3,529,679           2,762      4.92                                             
+   3. PC1/PC2-neutral 2s5s10s fly TOTAL                          477                        0             -0            407
+4. 50/50 DV01-neutral 2s5s10s fly    2Y   11,667,690           2,201      4.78                                             
+4. 50/50 DV01-neutral 2s5s10s fly    5Y  -10,000,000          -4,401      4.78                                             
+4. 50/50 DV01-neutral 2s5s10s fly   10Y    2,812,466           2,201      4.92                                             
+4. 50/50 DV01-neutral 2s5s10s fly TOTAL                            0                      169            182            368
+ 5. PC1/PC2-neutral 3M/2Y/30Y fly    3M  221,127,583           5,439      4.38                                             
+ 5. PC1/PC2-neutral 3M/2Y/30Y fly    2Y  -10,000,000          -1,886      4.78                                             
+ 5. PC1/PC2-neutral 3M/2Y/30Y fly   30Y      666,333             994      5.31                                             
+ 5. PC1/PC2-neutral 3M/2Y/30Y fly TOTAL                        4,547                       -0              0          4,599
+
+RISK, IN-SAMPLE (2021-01-04 to 2026-12-09)
+                                   days  daily P&L std ($)  worst day ($) target factor  corr(P&L, target score)  var share PC1  var share PC2  var share PC3
+trade                                                                                                                                                        
+1. DV01-neutral 2s10s steepener    1484           7910.056     -30175.712           PC2                    0.911          0.003          0.830          0.050
+2. PC1-neutral 2s10s steepener     1484           8028.360     -29769.149           PC2                    0.914          0.000          0.835          0.049
+3. PC1/PC2-neutral 2s5s10s fly     1484           5740.756     -23269.228           PC3                    0.253          0.000          0.000          0.064
+4. 50/50 DV01-neutral 2s5s10s fly  1484           6428.798     -22005.053           PC3                    0.204          0.179          0.028          0.042
+5. PC1/PC2-neutral 3M/2Y/30Y fly   1484          17782.093    -142679.353           PC3                    0.921          0.000          0.000          0.849
+
+RISK, OUT-OF-SAMPLE (hedges built with 2021-01-04 to 2023-12-29 loadings and DV01s; P&L 2024-01-02 to 2026-12-09)
+                                   days  daily P&L std ($)  worst day ($) target factor  corr(P&L, target score)  var share PC1  var share PC2  var share PC3
+trade                                                                                                                                                        
+1. DV01-neutral 2s10s steepener     734           6362.365     -22782.757           PC2                    0.889          0.006          0.854          0.032
+2. PC1-neutral 2s10s steepener      734           6480.800     -21987.300           PC2                    0.902          0.000          0.861          0.032
+3. PC1/PC2-neutral 2s5s10s fly      734           4965.674     -19661.674           PC3                    0.188          0.000          0.000          0.038
+4. 50/50 DV01-neutral 2s5s10s fly   734           5490.938     -20295.674           PC3                    0.220          0.203          0.038          0.024
+5. PC1/PC2-neutral 3M/2Y/30Y fly    734          10588.633     -47686.259           PC3                    0.897          0.000          0.000          0.930
+
+RISK, ZERO-RATE ERA (2009-01-02 to 2015-12-31; loadings and DV01s from the same period)
+                                   days  daily P&L std ($)  worst day ($) target factor  corr(P&L, target score)  var share PC1  var share PC2  var share PC3  E_PC1 ($/unit)  E_PC2 ($/unit)  E_PC3 ($/unit)
+trade                                                                                                                                                                                                        
+1. DV01-neutral 2s10s steepener    1752           8672.344     -55265.793           PC2                    0.498          0.605          0.248          0.082         500.622        1080.707        1332.262
+2. PC1-neutral 2s10s steepener     1752           4685.964     -61116.090           PC2                    0.818          0.000          0.670          0.189          -0.000         959.121        1096.779
+3. PC1/PC2-neutral 2s5s10s fly     1752           7826.372     -49096.800           PC3                    0.634          0.000          0.000          0.402          -0.000           0.000        2669.627
+4. 50/50 DV01-neutral 2s5s10s fly  1752           8702.236     -42896.526           PC3                    0.374          0.389          0.161          0.140         402.450        -873.339        1748.474
+5. PC1/PC2-neutral 3M/2Y/30Y fly   1752          35665.574    -197284.151           PC3                    0.391          0.000          0.000          0.153           0.000          -0.000        7496.124

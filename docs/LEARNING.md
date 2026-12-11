@@ -360,3 +360,101 @@ Jobs                 1.55   1.17   1.32            1.77   1.30   1.00*
   (This is an interpretation, not something the test proves.)
 - With 9 tests per window, expect about one p < 0.05 by luck alone. The strong results (p < 0.01,
   intervals well above 1) are the trustworthy ones.
+
+## Milestone 5: Bond math (DV01) and factor-neutral hedging
+
+### DV01: the unit of rates risk (`src/ycpca/bonds.py`)
+
+**DV01** = dollars gained or lost when the yield moves 1 bp. We treat each maturity as a **par
+bond** (coupon = yield, price = 100, two coupons a year):
+
+```
+y = yield (decimal), n = years, f = 2
+D_mod = (1 / y) * (1 - (1 + y/f)^(-f*n))       modified duration
+DV01 per 100 face = D_mod * 0.01                dollars per bp
+position DV01     = notional / 100 * DV01
+```
+
+Example: a 10Y par bond at 4% has D_mod = 8.18, so $10mm of it has DV01 = $8,176 per bp.
+`tests/test_bonds.py` checks this against brute force: reprice the bond with the yield 1 bp lower
+and 1 bp higher, and take half the price difference. They agree to 5 significant digits for every
+maturity and yield tested.
+
+As y goes to 0, (1 - (1+y/f)^(-fn)) / y tends to n, so duration = maturity. The code switches to
+that limit for tiny y instead of dividing by almost zero.
+
+### Factor exposure of a trade (`src/ycpca/hedging.py`)
+
+If factor k's score moves by s, maturity i's yield moves by `L[i,k] * s` bp, so
+
+```
+E_k = - sum over legs i of ( q_i * DV01_i * L[i,k] )      dollars per +1 unit of factor k
+```
+
+(minus because a long bond loses when its yield rises). Hedging = choosing notionals q so the
+exposures you don't want are zero:
+
+```
+two legs, kill factor k:    q_b = - q_a * DV01_a * L[a,k] / (DV01_b * L[b,k])
+"DV01-neutral":             same formula with every L = 1  (assumes parallel moves)
+fly, kill PC1 and PC2:      fix the belly, solve the 2 x 2 linear system for the wings
+```
+
+Exposure units: one unit of PC score per day is small. Since 2021 the daily std of the scores is
+PC1 16.1, PC2 5.9, PC3 3.6. So `E_k * std(score_k)` = typical daily dollars from factor k.
+
+### The trades (DV01s from 2026-12-09 par yields, loadings from 2021-now)
+
+```
+                                   2Y          5Y          10Y        E_PC1   E_PC2   E_PC3
+1. DV01-neutral steepener       +10.0mm                  -2.41mm       -29    1,214    -496
+2. PC1-neutral steepener        +10.0mm                  -2.51mm         0    1,236    -499
+3. PC1/PC2-neutral fly          +11.2mm     -10.0mm      +3.53mm         0        0     407
+4. 50/50 DV01-neutral fly       +11.7mm     -10.0mm      +2.81mm       169      182     368
+```
+
+Steepener: long 2Y, short 10Y. You make money when 10Y-2Y widens (positive PC2 exposure).
+Fly: short the 5Y belly, long the wings. You make money when the belly cheapens vs. the wings.
+
+### Risk backtest (`outputs/hedge_report.txt`, `outputs/hedge_comparison.png`)
+
+Daily P&L = `- sum q_i * DV01_i * (actual change_i in bp)`, with DV01s held fixed. "var share
+PCk" = the part of the P&L's variance that comes from factor k alone:
+`var(E_k * score_k) / var(P&L)`.
+
+**Steepeners: DV01-neutral vs. PC1-neutral**
+```
+                                  daily P&L std   level share of variance   corr with PC2
+2021-now     DV01-neutral             $7,910            0.3%                    0.91
+             PC1-neutral              $8,028            0.0%                    0.91
+2009-2015    DV01-neutral             $8,672           61%                      0.50
+             PC1-neutral              $4,686            0%                      0.82
+```
+- **Since 2021 it barely matters.** The 2Y and 10Y level loadings are almost equal (0.372 vs 0.357),
+  so "parallel" is a good approximation and DV01-neutral is already almost level-neutral.
+- **In the zero-rate era it mattered a lot.** The 2Y barely moved when rates moved (level loading
+  0.18 vs 0.44 at 10Y). The DV01-neutral steepener was mostly a level bet: 61% of its risk was level
+  and it only had 0.50 correlation with the slope it was supposed to trade. PC1-neutral sizing
+  shorted far less 10Y ($0.93mm instead of $2.22mm), cut daily risk by 46%, and made it a real slope
+  trade (correlation 0.82).
+- Lesson: whether DV01-neutral is "good enough" depends on the regime, and the PCA tells you.
+
+**Butterflies: 2s5s10s vs. a fly shaped like our PC3**
+```
+                                  daily P&L std   PC3 share of variance   corr with PC3
+2021-now  PC1/PC2-neutral 2s5s10s     $5,741          6%                     0.25
+          50/50 DV01 2s5s10s          $6,429          4%  (+18% level)       0.20
+          PC1/PC2-neutral 3M/2Y/30Y  $17,782         85%                     0.92
+```
+- The level/slope-neutral 2s5s10s fly does remove the level and slope risk that the classic 50/50 fly
+  carries (18% of the 50/50 fly's variance was level), so it's 11% less volatile.
+- But it's **not a PC3 trade**: 94% of its risk is in PC4-PC10, the small "everything else" factors,
+  mostly the 5Y moving on its own. Our PC3 is "bills vs 2Y-3Y", so a fly built on that shape
+  (3M/2Y/30Y) tracks PC3 with correlation 0.92.
+- That 3M/2Y/30Y fly is not practical, though. It needs $221mm of 3M bills (their DV01 is tiny) and
+  its worst day was -$143k (2022-06-13).
+- In 2009-2015 PC3 was shaped differently (peak at 7Y), and there the 2s5s10s fly did track PC3
+  (correlation 0.63). Again, the factors depend on the regime.
+
+**Out-of-sample:** hedges sized with 2021-2023 loadings still held up in 2024-now. The level
+exposure stayed under 1% of variance for the steepeners and the slope correlations stayed about 0.9.

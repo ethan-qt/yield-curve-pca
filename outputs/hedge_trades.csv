@@ -1,0 +1,19 @@
+trade,leg,notional ($),leg DV01 ($/bp),yield (%),E_PC1 ($/unit),E_PC2 ($/unit),E_PC3 ($/unit)
+1. DV01-neutral 2s10s steepener,2Y,10000000.00,1885.98,4.78,,,
+1. DV01-neutral 2s10s steepener,10Y,-2410473.68,-1885.98,4.92,,,
+1. DV01-neutral 2s10s steepener,TOTAL,,-0.00,,-29.03,1213.86,-496.17
+2. PC1-neutral 2s10s steepener,2Y,10000000.00,1885.98,4.78,,,
+2. PC1-neutral 2s10s steepener,10Y,-2514399.44,-1967.29,4.92,,,
+2. PC1-neutral 2s10s steepener,TOTAL,,-81.31,,-0.00,1235.69,-499.02
+3. PC1/PC2-neutral 2s5s10s fly,2Y,11223048.66,2116.65,4.78,,,
+3. PC1/PC2-neutral 2s5s10s fly,5Y,-10000000.00,-4401.01,4.78,,,
+3. PC1/PC2-neutral 2s5s10s fly,10Y,3529679.02,2761.66,4.92,,,
+3. PC1/PC2-neutral 2s5s10s fly,TOTAL,,477.30,,0.00,-0.00,407.02
+4. 50/50 DV01-neutral 2s5s10s fly,2Y,11667689.89,2200.51,4.78,,,
+4. 50/50 DV01-neutral 2s5s10s fly,5Y,-10000000.00,-4401.01,4.78,,,
+4. 50/50 DV01-neutral 2s5s10s fly,10Y,2812465.93,2200.51,4.92,,,
+4. 50/50 DV01-neutral 2s5s10s fly,TOTAL,,0.00,,169.11,182.14,368.23
+5. PC1/PC2-neutral 3M/2Y/30Y fly,3M,221127582.57,5439.02,4.38,,,
+5. PC1/PC2-neutral 3M/2Y/30Y fly,2Y,-10000000.00,-1885.98,4.78,,,
+5. PC1/PC2-neutral 3M/2Y/30Y fly,30Y,666332.53,994.37,5.31,,,
+5. PC1/PC2-neutral 3M/2Y/30Y fly,TOTAL,,4547.41,,-0.00,0.00,4598.97
