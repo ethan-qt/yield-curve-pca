@@ -28,3 +28,19 @@ Choices the spec left open, with the simplest reasonable option picked.
    together, not a market move. Starting on 2006-02-09 keeps only real 30Y quotes, and the first
    daily change (2006-02-10) is measured between two real quotes. The "full sample" in later
    comparisons therefore means 2006-02-09 to now, not 2005 to now as SPEC.md says.
+
+## Milestone 2
+
+10. **Which window for the headline charts:** `loadings.png`, `explained_variance.png` and
+    `pca_summary.csv` use `pca.main_window` (2021-01-01 to latest) with the covariance matrix,
+    as config.yaml sets. The full sample and ZIRP appear in the comparison table and in
+    `outputs/loadings_by_window.png` (an extra chart, not in the spec).
+11. **PC3 sign "wings":** the spec says to compare 5Y with "the average of the two wings". I used
+    the shortest and longest maturities (3M and 30Y) as wings, the same ends used for the PC2 rule.
+    If 5Y is not configured, the middle maturity is the belly.
+12. **Levels comparison units:** levels are converted to bp (times 100) so both PCAs are in bp. This
+    doesn't change explained ratios or shapes, only the eigenvalue scale. It uses the full sample,
+    where the long-run trend is easiest to see.
+13. **Shape similarity measure:** |cosine similarity| between loading vectors (1 = same shape,
+    ignoring sign; 0 = unrelated). Used in the comparison tables.
+14. **Tiny negative eigenvalues** from floating-point round-off are clipped to 0.

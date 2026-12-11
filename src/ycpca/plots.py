@@ -112,3 +112,163 @@ def plot_2s10s(yields: pd.DataFrame, out_dir=None) -> Path:
         color=TEXT,
     )
     return _save(fig, "2s10s.png", out_dir)
+
+
+# ---------------------------------------------------------------------------
+# Milestone 2: PCA charts
+# ---------------------------------------------------------------------------
+
+
+def _window_label(result) -> str:
+    return f"{result.window_start.date()} to {result.window_end.date()}"
+
+
+def _maturity_axis(ax, maturities, compact: bool = False) -> None:
+    """x-axis spaced by real maturity in years, ticked at each maturity."""
+    from ycpca.data import MATURITY_YEARS
+
+    years = [MATURITY_YEARS[m] for m in maturities]
+    ax.set_xticks(years)
+    # 3M/6M/1Y/2Y/3Y sit close together, so only label from 2Y up plus 3M.
+    shown = {"3M", "5Y", "10Y", "20Y", "30Y"} if compact else None
+
+    def show(m):
+        return m in shown if compact else (m == "3M" or MATURITY_YEARS[m] >= 2)
+
+    ax.set_xticklabels([m if show(m) else "" for m in maturities])
+    ax.set_xlabel("Maturity (years, to scale)", color=TEXT_MUTED)
+
+
+def plot_loadings(result, k: int = 3, filename: str = "loadings.png", out_dir=None) -> Path:
+    """PC1..PCk loadings against maturity, labeled Level / Slope / Curvature."""
+    from ycpca.data import MATURITY_YEARS
+    from ycpca.pca import FACTOR_NAMES
+
+    years = [MATURITY_YEARS[m] for m in result.maturities]
+    fig, ax = plt.subplots(figsize=(9, 4.8))
+    ax.axhline(0, color="#999999", linewidth=0.8)
+    for i in range(k):
+        pc = f"PC{i + 1}"
+        name = FACTOR_NAMES.get(pc, pc)
+        pct = 100 * result.explained_ratio[pc]
+        vals = result.loadings[pc].to_numpy()
+        ax.plot(
+            years,
+            vals,
+            color=SERIES_COLORS[i],
+            linewidth=2,
+            marker="o",
+            markersize=5,
+            label=f"{pc} {name} ({pct:.1f}%)",
+        )
+        ax.annotate(
+            f"{name}",
+            xy=(years[-1], vals[-1]),
+            xytext=(8, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=9,
+            color=TEXT,
+        )
+    _style(ax, f"PCA loadings of daily yield changes, {_window_label(result)}", "Loading")
+    _maturity_axis(ax, result.maturities)
+    ax.legend(frameon=False, loc="lower right", fontsize=9)
+    ax.text(
+        0,
+        -0.2,
+        f"{result.matrix.capitalize()} matrix, {result.n_obs} days. Signs fixed: "
+        "+Level = yields up, +Slope = steeper, +Curvature = belly (5Y) up vs. wings.",
+        transform=ax.transAxes,
+        fontsize=8,
+        color=TEXT_MUTED,
+    )
+    return _save(fig, filename, out_dir)
+
+
+def plot_explained_variance(
+    result, n: int | None = None, filename="explained_variance.png", out_dir=None
+) -> Path:
+    """Bars: % of variance explained by each PC. Line: cumulative %. One shared 0-100% axis."""
+    ratio = 100 * result.explained_ratio
+    n = n or len(ratio)
+    ratio = ratio.iloc[:n]
+    cum = ratio.cumsum()
+    x = range(1, n + 1)
+    fig, ax = plt.subplots(figsize=(8, 4.4))
+    ax.bar(x, ratio.to_numpy(), color=SERIES_COLORS[0], width=0.6, label="This PC")
+    ax.plot(
+        x,
+        cum.to_numpy(),
+        color=SERIES_COLORS[1],
+        linewidth=2,
+        marker="o",
+        markersize=5,
+        label="Cumulative",
+    )
+    for xi, (r, c) in zip(x, zip(ratio, cum, strict=True), strict=True):
+        if xi <= 3:
+            ax.annotate(
+                f"{r:.1f}%",
+                xy=(xi, r),
+                xytext=(0, 4),
+                textcoords="offset points",
+                ha="center",
+                fontsize=9,
+                color=TEXT,
+            )
+            if xi > 1:  # at PC1 the cumulative equals the bar, so one label is enough
+                ax.annotate(
+                    f"{c:.1f}%",
+                    xy=(xi, c),
+                    xytext=(0, 8),
+                    textcoords="offset points",
+                    ha="center",
+                    fontsize=9,
+                    color=TEXT,
+                )
+    ax.set_xticks(list(x))
+    ax.set_xticklabels([f"PC{i}" for i in x])
+    ax.set_ylim(0, 108)
+    _style(
+        ax,
+        f"Variance of daily yield changes explained by each PC, {_window_label(result)}",
+        "% of total variance",
+    )
+    ax.legend(frameon=False, loc="center right")
+    return _save(fig, filename, out_dir)
+
+
+def plot_loadings_by_window(
+    results: dict, k: int = 3, filename="loadings_by_window.png", out_dir=None
+) -> Path:
+    """Small multiples: one panel per PC, one line per sample window."""
+    from ycpca.data import MATURITY_YEARS
+    from ycpca.pca import FACTOR_NAMES
+
+    fig, axes = plt.subplots(1, k, figsize=(13, 4.2), sharey=True)
+    for i, ax in enumerate(axes):
+        pc = f"PC{i + 1}"
+        ax.axhline(0, color="#999999", linewidth=0.8)
+        for j, (label, res) in enumerate(results.items()):
+            years = [MATURITY_YEARS[m] for m in res.maturities]
+            ax.plot(
+                years,
+                res.loadings[pc],
+                color=SERIES_COLORS[j],
+                linewidth=2,
+                marker="o",
+                markersize=4,
+                label=f"{label} ({100 * res.explained_ratio[pc]:.0f}%)",
+            )
+        _style(ax, f"{pc} {FACTOR_NAMES.get(pc, '')}", "Loading" if i == 0 else "")
+        _maturity_axis(ax, results[next(iter(results))].maturities, compact=True)
+        ax.legend(frameon=False, fontsize=8, loc="lower right")
+    fig.suptitle(
+        "Loadings by sample window (legend: % of variance explained)",
+        x=0.01,
+        ha="left",
+        fontsize=12,
+        color=TEXT,
+    )
+    fig.tight_layout()
+    return _save(fig, filename, out_dir)

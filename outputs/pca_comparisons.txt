@@ -1,0 +1,35 @@
+PCA SUMMARY, main window 2021-01-04 to 2026-12-09 (1484 days, covariance)
+      eigenvalue  pct_explained  cumulative_pct
+PC1      258.307         81.215          81.215
+PC2       35.233         11.078          92.293
+PC3       12.689          3.990          96.282
+PC4        5.005          1.574          97.856
+PC5        2.378          0.748          98.604
+PC6        1.976          0.621          99.225
+PC7        1.139          0.358          99.583
+PC8        0.527          0.166          99.748
+PC9        0.483          0.152          99.900
+PC10       0.317          0.100         100.000
+
+Loadings PC1-3 (main window)
+        3M     6M     1Y     2Y     3Y     5Y     7Y    10Y    20Y    30Y
+PC1  0.078  0.141  0.257  0.372  0.395  0.403  0.393  0.357  0.301  0.279
+PC2 -0.214 -0.307 -0.433 -0.375 -0.229 -0.012  0.144  0.269  0.420  0.458
+PC3 -0.721 -0.449 -0.120  0.228  0.259  0.180  0.086 -0.035 -0.205 -0.249
+
+COMPARISON 1: covariance vs correlation matrix (main window)
+'shape match' = |cosine similarity| of loadings with the covariance version (1 = identical shape)
+             PC1 %  PC2 %  PC3 %  PC1-3 cum %  PC1 shape match  PC2 shape match  PC3 shape match
+covariance    81.2   11.1    4.0         96.3              NaN              NaN              NaN
+correlation   72.9   15.1    7.1         95.1            0.985            0.872            0.822
+
+COMPARISON 2: daily CHANGES vs yield LEVELS (full sample)
+         PC1 %  PC2 %  PC3 %  PC1-3 cum %  PC1 score lag-1 autocorr  corr(PC1 score, avg yield level)  PC1 shape match vs changes  PC2 shape match vs changes  PC3 shape match vs changes
+changes   75.7   13.6    6.2         95.5                    -0.023                             0.016                         NaN                         NaN                         NaN
+levels    91.9    7.2    0.8         99.8                     1.000                             0.997                       0.831                       0.842                       0.944
+
+COMPARISON 3: sample windows (daily changes, covariance)
+                   days  PC1 %  PC2 %  PC3 %  PC1-3 cum %  avg daily std (bp)  PC1 shape match vs full  PC2 shape match vs full  PC3 shape match vs full
+full (2006-now)    5211   75.7   13.6    6.2         95.5                5.20                    1.000                    1.000                    1.000
+recent (2021-now)  1484   81.2   11.1    4.0         96.3                5.64                    0.993                    0.912                    0.917
+ZIRP (2009-2015)   1752   87.5    7.7    1.7         96.8                4.56                    0.959                    0.594                    0.220

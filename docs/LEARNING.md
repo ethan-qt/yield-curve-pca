@@ -57,3 +57,145 @@ point. So a move from 4.00% to 4.05% is +5 bp.
 
 `2s10s = yield(10Y) - yield(2Y)`. It is the single most quoted measure of curve **slope**.
 Negative = inverted. Traders watch it because an inversion has preceded past recessions.
+
+## Milestone 2: PCA (principal component analysis)
+
+### The concept
+
+On any day, 10 yields move. You could describe the move with 10 numbers, but the yields are
+strongly linked: on most days they all rise or fall together. PCA asks: **what are the few
+typical "shapes" of curve moves, so that each day is (almost) a mix of those shapes?**
+
+```
+today's move (10 numbers)  =  a1 * shape1  +  a2 * shape2  +  a3 * shape3  +  small leftover
+```
+
+- The **shapes** are the **loadings** (also called eigenvectors or principal components).
+  Each one is a list of 10 numbers, one per maturity, with total length 1.
+- The **amounts** a1, a2, a3 for each day are the **scores** (factor values).
+- PCA orders the shapes by how much of the total day-to-day variation each one explains.
+
+For Treasuries the first three shapes always come out looking like this (see `outputs/loadings.png`):
+
+| PC | Name | Shape | A positive score means |
+|---|---|---|---|
+| PC1 | Level | all maturities the same sign, similar size | yields rose across the curve |
+| PC2 | Slope | short end one sign, long end the other | the curve steepened |
+| PC3 | Curvature | 2Y-5Y one sign, both ends the other | the belly rose relative to the wings |
+
+### The math (plain text)
+
+```
+X  = T x N matrix of daily changes in bp    (T = days, N = 10 maturities)
+Xc = X minus each column's average          ("demeaning")
+C  = (Xc^T Xc) / (T - 1)                    (N x N covariance matrix)
+```
+
+`C[i, j]` is the covariance between maturity i's and maturity j's daily changes. The diagonal
+`C[i, i]` is maturity i's variance. C is 10 x 10, NOT T x T: we want relationships between
+maturities, not between days.
+
+Then solve the **eigenvalue problem**:
+
+```
+C v = lambda v
+```
+
+An eigenvector v is a direction that C only stretches (by the factor lambda) and doesn't rotate.
+For a covariance matrix:
+- the eigenvectors are the loadings (the shapes),
+- each eigenvalue lambda is the variance of the data along that shape (in bp squared),
+- `explained_ratio_k = lambda_k / (sum of all lambdas)`.
+
+Because C is symmetric, its eigenvectors are perpendicular to each other and can be chosen with
+length 1. Put them as columns of V, and then `V^T V = I` (the identity matrix). That is what makes
+the next two lines work:
+
+```
+Scores:          S = Xc V                         (T x N, each day's amount of each shape)
+Reconstruction:  X_hat = S[:, :k] V[:, :k]^T + column means
+Residuals:       R = X - X_hat
+```
+
+With all N shapes, `S V^T = Xc V V^T = Xc`, so the data is rebuilt exactly. With only k = 3 shapes,
+X_hat is the best possible 3-shape approximation, and R is what's left over.
+
+A score is in bp along a unit-length shape. Since the level loadings are about 0.3 each, a PC1
+score of +10 means roughly +3 bp at each maturity (10 times its loading).
+
+**Covariance vs correlation:** the correlation version first divides each column by its standard
+deviation, so every maturity counts equally. The covariance version lets volatile maturities
+count more. For a trading desk the covariance version is the natural one because P&L is in bp,
+not in standard deviations.
+
+### Sign convention
+
+`v` and `-v` are equally good eigenvectors, so numpy may return either one, and the sign can flip
+between runs or windows. We fix it after every fit (`pca.fix_signs`):
+
+```
+PC1: flip so  sum(loadings) > 0
+PC2: flip so  loading(30Y) - loading(3M) > 0
+PC3: flip so  loading(5Y) - (loading(3M) + loading(30Y)) / 2 > 0
+```
+
+### How the code does it (`src/ycpca/pca.py`)
+
+| Step | Code |
+|---|---|
+| Demean, optional standardize | `fit_pca`: `Xc = X - means`, `Xs = Xc / scale` |
+| N x N covariance | `covariance_matrix(Xs)` = `Xs.T @ Xs / (T - 1)` |
+| Eigen-decomposition | `np.linalg.eigh(C)` (for symmetric matrices; returns ASCENDING order) |
+| Sort descending | `order = np.argsort(eigvals)[::-1]` |
+| Fix signs | `fix_signs(V, maturities)` |
+| Scores / reconstruction / residuals | `scores`, `reconstruct`, `residuals` (use the fit's means, so they work on any date) |
+
+`tests/test_pca.py` checks this against known answers. It builds fake data from three known
+shapes with variances 100, 10 and 1 and confirms that PCA recovers them. It also matches
+sklearn's PCA to 10 decimals and rebuilds the data exactly with all 10 PCs.
+
+### What our results say (main window 2021-01-04 to 2026-12-09, covariance)
+
+```
+PC1 Level      81.2%
+PC2 Slope      11.1%     cumulative 92.3%
+PC3 Curvature   4.0%     cumulative 96.3%
+```
+
+- **Level** is not perfectly flat. It is largest around 3Y-7Y (about 0.40) and small at 3M (0.08),
+  because T-bill yields are anchored by the Fed's current policy rate and move less on most days.
+- **Slope** crosses zero at about 5Y. So "steepening" in PCA terms means 3M-2Y down and 10Y-30Y up,
+  pivoting around the 5Y.
+- **Curvature** is dominated by the very short end (3M is -0.72). It mostly captures bills moving
+  against 2Y-5Y, more than a classic 2s5s10s butterfly.
+
+### The three comparisons (`outputs/pca_comparisons.txt`)
+
+**1. Covariance vs correlation.** The correlation version spreads variance more evenly
+(PC1 72.9% vs 81.2%). The level shape is nearly identical (match 0.985), but slope and curvature
+shift (0.87, 0.82) because the quiet 3M and 6M get boosted to equal weight.
+
+**2. Changes vs LEVELS (full sample).** PCA on levels claims 99.8% explained by 3 factors, which
+sounds better but is misleading:
+```
+                     PC1 score lag-1 autocorr    corr(PC1 score, average yield level)
+changes                      -0.02                          0.02
+levels                        1.00                          1.00
+```
+The levels PC1 score is just the average level of rates (correlation 0.997). It barely changes
+from one day to the next (autocorrelation 1.000), so it's a slow multi-year trend, not daily news.
+The "variance" PCA explains on levels comes mostly from rates drifting from 0% to 5% over years.
+Two series that both trend look correlated even if their daily moves aren't, so levels
+covariances are dominated by the trend. Daily changes don't have that problem.
+
+**3. Sample windows.**
+```
+                    PC1 %   PC2 %   PC3 %   cum %   PC2 shape vs full   PC3 shape vs full
+full (2006-now)     75.7    13.6     6.2    95.5         1.00               1.00
+recent (2021-now)   81.2    11.1     4.0    96.3         0.91               0.92
+ZIRP (2009-2015)    87.5     7.7     1.7    96.8         0.59               0.22
+```
+In the zero-rate era (ZIRP), the Fed pinned 3M-1Y near 0, so they barely moved: their PC1 loadings
+are about 0.01-0.05. "Level" became a 3Y-30Y move. "Slope" turned into "2Y-3Y vs 20Y-30Y", and
+curvature peaked at 7Y instead of 2Y-3Y. Same idea, very different shapes. That's why a hedge
+built from one era's loadings may not work in another (Milestone 4 tracks this over time).
